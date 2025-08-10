@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Handwritten Text OCR</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 PenPrint OCR</h1>
+        
+        <div class="upload-section">
+            <form method="post" enctype="multipart/form-data">
+                <input type="file" name="file" accept=".png,.jpg,.jpeg" required>
+                <input type="submit" value="Upload & Convert" class="upload-btn">
+            </form>
+            <div style="margin-top: 10px; font-size: 14px; color: #666;">
+                📝 Supports both handwritten and printed text • Multiple OCR engines
+                {% if not paddle_available %}
+                <br>💡 <strong>Tip:</strong> Install PaddleOCR for better accuracy: <code>pip install paddlepaddle paddleocr</code>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% if error_message %}
+        <div class="error-message">
+            {{ error_message }}
+        </div>
+        {% endif %}
+        
+        {% if confidence_score is not none %}
+        <div class="confidence-info">
+            <div class="confidence-score">🎯 Confidence Score: {{ "%.1f"|format(confidence_score) }}%</div>
+            <div>🔧 Engine Used: {{ engine_used }}</div>
+            {% if text_type %}
+            <div>📄 Detected Type: {{ text_type.title() }} Text</div>
+            {% endif %}
+            {% if processing_time %}
+            <div>⏱️ Processing Time: {{ processing_time }}s</div>
+            {% endif %}
+            {% if confidence_score < 70 %}
+            <div style="color: #d84315; margin-top: 5px;">
+                ⚠️ Low confidence detected. Consider improving image quality or lighting.
+            </div>
+            {% endif %}
+            
+            {% if all_results and all_results|length > 1 %}
+            <details style="margin-top: 10px;">
+                <summary style="cursor: pointer; font-weight: bold;">🔍 View All Engine Results</summary>
+                <div style="margin-top: 10px; padding: 10px; background-color: #f5f5f5; border-radius: 5px;">
+                    {% for result in all_results %}
+                    <div style="margin-bottom: 8px; padding: 5px; background: white; border-radius: 3px;">
+                        <strong>{{ result[2] }}:</strong> {{ "%.1f"|format(result[1]) }}% confidence
+                        {% if result[1] == confidence_score %}
+                        <span style="color: #4CAF50; font-weight: bold;">← Best Result</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </details>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        {% if uploaded_image_url and recognized_text %}
+        <div class="results-section">
+            <div class="image-column">
+                <div class="section-title">📸 Original Image</div>
+                <img src="{{ uploaded_image_url }}" alt="Uploaded Image" class="uploaded-image">
+            </div>
+            
+            <div class="text-column">
+                <div class="section-title">📝 Recognized Text</div>
+                <textarea class="text-output" readonly>{{ recognized_text }}</textarea>
+                <button onclick="copyToClipboard()" style="margin-top: 10px; padding: 8px 16px; background-color: #2196f3; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    📋 Copy Text
+                </button>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="tips">
+            <h3>💡 Tips for Better OCR Results:</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <h4>📝 For Handwritten Text:</h4>
+                    <ul>
+                        <li><strong>Print letters:</strong> Avoid cursive/connected writing</li>
+                        <li><strong>Clear spacing:</strong> Leave gaps between words</li>
+                        <li><strong>Dark pen:</strong> Use black/blue ink on white paper</li>
+                        <li><strong>Legible writing:</strong> Write as clearly as possible</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>📖 For Printed Text:</h4>
+                    <ul>
+                        <li><strong>High contrast:</strong> Ensure text is dark, background light</li>
+                        <li><strong>Good lighting:</strong> Even illumination, no shadows</li>
+                        <li><strong>Straight alignment:</strong> Keep document flat and aligned</li>
+                        <li><strong>High resolution:</strong> Use clear, sharp images</li>
+                    </ul>
+                </div>
+            </div>
+            <div style="margin-top: 15px; padding: 10px; background-color: #fff3e0; border-radius: 5px;">
+                <strong>🚀 Pro Tip:</strong> This app automatically detects text type and chooses the best OCR engine. 
+                PaddleOCR often works better for difficult handwriting and old printed documents.
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function copyToClipboard() {
+            const textArea = document.querySelector('.text-output');
+            textArea.select();
+            document.execCommand('copy');
+            
+            const button = event.target;
+            const originalText = button.textContent;
+            button.textContent = '✅ Copied!';
+            button.style.backgroundColor = '#4CAF50';
+            
+            setTimeout(() => {
+                button.textContent = originalText;
+                button.style.backgroundColor = '#2196f3';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
